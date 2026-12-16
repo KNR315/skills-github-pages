@@ -11,11 +11,12 @@ An appointment-request and consent intake for pole and aerial athletes, preservi
 - `app.js`: Interactive map, progress, validation presentation, submission, and downloads.
 - `intake-core.js`: Testable data, validation, and delivery functions.
 - `tests/intake.test.cjs`: Regression coverage using Node's built-in test runner.
+- `tests/e2e.spec.mjs`: Playwright browser checks (render, fill → review → send with FormSubmit mocked at the network layer, the printable plan, the old-address redirect, the science panel, and no page errors). Configured by `../playwright.config.mjs`; nothing is ever sent.
 - `AUDIT.md`: Findings, fixes, and remaining limits.
 
 ## Run locally
 
-From this folder, run `python3 -m http.server 8000` and open `http://localhost:8000/`. Run regression checks with `node --test tests/intake.test.cjs`.
+From this folder, run `python3 -m http.server 8000` and open `http://localhost:8000/`. Run regression checks with `node --test tests/intake.test.cjs`. For browser checks, run `npm ci` and `npx playwright install chromium` once from the repository root, then `npx playwright test` (set `E2E_PORT` if port 8791 is busy). CI runs both.
 
 ## Publishing and editing
 
@@ -49,3 +50,7 @@ Restored the original booking-and-consent version after reverting the educationa
 - After review, **Print or save as PDF** produces a clean, branded session plan (contact, timing, body map, atmosphere, boundaries, health flags, agreements). It is built on the visitor's device, is never sent or stored, and notes that it may contain private details.
 - `spin-diesel-recovery/` now redirects here, so earlier shared links keep working without a second copy of the code.
 - GitHub Actions runs the regression tests, syntax checks, and the compiled-CSS check on every push and pull request.
+
+## The science, honestly
+
+A collapsed "Why recovery work" panel above the booking form summarizes what four peer-reviewed reviews say about massage for athletes and active people: small reductions in soreness, mixed findings on perceived fatigue, a small flexibility change, and no clear performance gain. Each claim is hedged and cited with DOI and PubMed links (Davis 2020, Poppendieck 2016, Dupuy 2018, Dakić 2023), and the panel ends with a not-medical-advice line. None of the cited reviews focused on pole or aerial athletes. Re-check the sources before changing the wording; do not add claims without a citation.

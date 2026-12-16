@@ -43,3 +43,8 @@ somatic-intake-*.json
 intake-records/
 client-records/
 submissions/
+
+# Test tooling
+node_modules/
+test-results/
+playwright-report/
