@@ -215,3 +215,27 @@ test('requested scent intensity is retained as a preference and disabled for fra
   assert.equal(core.buildData({ ...values, scentIntensity: 'Strong' }, zones).preferences.scentIntensity, 'None');
   assert.equal(core.buildData({ ...values, scent: 'Interested in a scent; discuss before use', scentIntensity: 'invalid' }, zones).preferences.scentIntensity, 'Light');
 });
+
+test('printable session plan groups the record into readable sections', () => {
+  const data = record();
+  const plan = core.sessionPlan(data, { neck: 'Neck', glutes: 'Glutes', chest: 'Chest' });
+  assert.deepEqual(plan.map(s => s.title), ['About you', 'Visit & timing', 'Focus & pressure', 'Atmosphere', 'Comfort & boundaries', 'Health check', 'Agreements']);
+  const rows = Object.fromEntries(plan.flatMap(s => s.rows));
+  assert.equal(rows.Name, 'Example Athlete');
+  assert.equal(rows.Focus, 'Neck');
+  assert.equal(rows['Ask me first'], 'Chest');
+  assert.equal(rows.Skip, 'Glutes');
+  assert.equal(rows.Include, '—');
+  assert.equal(rows.Pressure, '4 · Firm-deep');
+  assert.equal(rows['Shared flags'], 'Recent surgery');
+  assert.equal(rows.Notes, '<script>literal text</script>');
+  assert.equal(rows['Reminder & aftercare note'], 'Yes');
+});
+
+test('printable session plan omits empty optional answers', () => {
+  const data = core.buildData({ ...values, pronouns: '', phone: '', ecName: '', date2: '', notes: '', stopWord: '', chaperone: '', health: [] }, {});
+  const rows = Object.fromEntries(core.sessionPlan(data).flatMap(s => s.rows));
+  for (const label of ['Pronouns', 'Phone', 'Emergency contact', 'Secondary date', 'Notes', 'Stop signal', 'Support person']) assert.equal(label in rows, false, label);
+  assert.equal(rows['Shared flags'], 'None shared');
+  assert.equal(rows.Focus, '—');
+});

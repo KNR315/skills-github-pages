@@ -96,6 +96,26 @@
       'Complete record': JSON.stringify(data)
     };
   }
+
+  // Human-readable sections for the printable session plan. Pure, so the
+  // wording and grouping are covered by the regression tests.
+  function sessionPlan(data, names = {}) {
+    const list = value => (Array.isArray(value) ? value : [value]).filter(Boolean).join(', ');
+    const zones = state => Object.entries(data.preferences.bodyMap || {}).filter(([, s]) => s === state).map(([id]) => names[id] || id).join(', ') || '—';
+    const scents = state => SCENTS.filter(s => data.preferences.scentMap?.[s.id] === state).map(s => s.name).join(', ') || '—';
+    const yes = value => value ? 'Yes' : 'No';
+    const a = data.agreements;
+    const sections = [
+      ['About you', [['Name', data.contact.name], ['Pronouns', data.contact.pronouns], ['Email', data.contact.email], ['Phone', data.contact.phone], ['Preferred contact', data.contact.preferredContact], ['Emergency contact', data.contact.emergencyContact]]],
+      ['Visit & timing', [['Session length', `${data.availability.length} minutes`], ['Earliest date', data.availability.date1], ['Secondary date', data.availability.date2], ['Days', list(data.availability.days) || (data.availability.flexible ? 'Flexible' : '')], ['Time windows', list(data.availability.times)], ['Flexible', yes(data.availability.flexible)], ['Cancellation list', yes(data.availability.cancellationList)], ['Training context', data.availability.trainingContext], ['Visit address', data.visit?.address]]],
+      ['Focus & pressure', [['Pressure', `${data.preferences.pressure} · ${data.preferences.pressureLabel}`], ['Focus', zones('focus')], ['Include', zones('include')], ['Ask me first', zones('ask')], ['Skip', zones('skip')], ['Specific requests', data.preferences.bodyRequests], ['Technique interests', data.preferences.techniqueInterests]]],
+      ['Atmosphere', [['Atmosphere', list(data.preferences.style)], ['Atmosphere notes', data.preferences.atmosphereNotes], ['Scent', data.preferences.scent], ['Scent intensity', data.preferences.scentIntensity], ['Interested in', scents('interested')], ['Discuss with me', scents('discuss')], ['Avoid', scents('avoid')]]],
+      ['Comfort & boundaries', [['Clothing & draping', data.boundaries.drape], ['Stop signal', data.boundaries.stopWord], ['Support person', data.boundaries.supportPerson], ['Notes', data.boundaries.notes]]],
+      ['Health check', [['Shared flags', list(data.health.flags) || 'None shared']]],
+      ['Agreements', [['Supports recovery and relaxation; does not replace medical diagnosis or treatment', yes(a.restorativeBodywork)], ['Answers accurate; changes will be shared', yes(a.answersAccurate)], ['Plan confirmed together first; Skip stays out, Ask me first needs my yes; I can pause or stop at any time', yes(a.boundariesConfirmed)], ['Reminder & aftercare note', yes(a.reminderAndAftercareOptIn)], ['Email delivery', yes(a.emailDelivery)]]]
+    ];
+    return sections.map(([title, rows]) => ({ title, rows: rows.filter(([, value]) => String(value ?? '').trim() !== '').map(([label, value]) => [label, String(value)]) }));
+  }
   async function send(endpoint, data, names, fetchFn = root.fetch.bind(root), timeoutMs = 15000) {
     const controller = new AbortController();
     const timeout = setTimeout(() => controller.abort(), timeoutMs);
@@ -111,7 +131,7 @@
       return result;
     } finally { clearTimeout(timeout); }
   }
-  const api = { TIME_ZONE, SITE_URL, PRESSURE, SCENTS, scentChoices, todayISO, validDate, validate, buildData, payload, send };
+  const api = { TIME_ZONE, SITE_URL, PRESSURE, SCENTS, scentChoices, todayISO, validDate, validate, buildData, payload, sessionPlan, send };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else root.RecoveryIntake = api;
 })(globalThis);
