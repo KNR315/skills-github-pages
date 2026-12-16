@@ -436,7 +436,7 @@ function printPlan() {
   sheet.replaceChildren(
     el('p', 'NeuroKare · Your session plan', 'print-eyebrow'),
     el('h1', `Prepared for ${lastData.contact.name}`),
-    el('p', `Request ${lastData.meta.requestId || '—'} · ${new Date(lastData.meta.submittedAt).toLocaleString('en-US', { timeZone: core.TIME_ZONE, dateStyle: 'long', timeStyle: 'short' })} Central · ${lastData.meta.status === 'accepted-by-delivery-service' ? 'Request sent; time not yet confirmed' : 'Not sent from this page'}`, 'print-meta')
+    el('p', `Request ${lastData.meta.requestId || '—'} · ${new Date(lastData.meta.submittedAt).toLocaleString('en-US', { timeZone: core.TIME_ZONE, dateStyle: 'long', timeStyle: 'short' })} Central · ${core.planStatus(lastData.meta.status)}`, 'print-meta')
   );
   for (const section of core.sessionPlan(lastData, Object.fromEntries(ZONES.map(z => [z.id, z.name])))) {
     if (!section.rows.length) continue;
@@ -447,8 +447,15 @@ function printPlan() {
     sheet.append(block);
   }
   sheet.append(el('p', 'This copy may include private health and contact details. Keep it somewhere safe. We confirm the plan together before starting, and you can change it, pause, or stop at any time.', 'print-foot'));
+  document.documentElement.classList.add('printing-plan');
   window.print();
 }
+// The plan holds private answers: clear it from the page once printing ends.
+window.addEventListener('afterprint', () => {
+  if (!document.documentElement.classList.contains('printing-plan')) return;
+  document.documentElement.classList.remove('printing-plan');
+  document.getElementById('printPlan').replaceChildren();
+});
 document.getElementById('printBtn').addEventListener('click', printPlan);
 document.getElementById('editBtn').addEventListener('click', () => {
   if (submitting) return;

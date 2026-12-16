@@ -116,6 +116,12 @@
     ];
     return sections.map(([title, rows]) => ({ title, rows: rows.filter(([, value]) => String(value ?? '').trim() !== '').map(([label, value]) => [label, String(value)]) }));
   }
+  // Honest delivery wording for the printed plan header.
+  function planStatus(status) {
+    if (status === 'accepted-by-delivery-service') return 'Request sent; time not yet confirmed';
+    if (status === 'delivery-unconfirmed') return 'Delivery not confirmed; check with the practitioner before sending again';
+    return 'Not sent yet';
+  }
   async function send(endpoint, data, names, fetchFn = root.fetch.bind(root), timeoutMs = 15000) {
     const controller = new AbortController();
     const timeout = setTimeout(() => controller.abort(), timeoutMs);
@@ -131,7 +137,7 @@
       return result;
     } finally { clearTimeout(timeout); }
   }
-  const api = { TIME_ZONE, SITE_URL, PRESSURE, SCENTS, scentChoices, todayISO, validDate, validate, buildData, payload, sessionPlan, send };
+  const api = { TIME_ZONE, SITE_URL, PRESSURE, SCENTS, scentChoices, todayISO, validDate, validate, buildData, payload, sessionPlan, planStatus, send };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else root.RecoveryIntake = api;
 })(globalThis);

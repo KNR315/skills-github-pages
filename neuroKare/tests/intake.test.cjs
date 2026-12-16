@@ -239,3 +239,14 @@ test('printable session plan omits empty optional answers', () => {
   assert.equal(rows['Shared flags'], 'None shared');
   assert.equal(rows.Focus, '—');
 });
+
+test('printed plan states delivery honestly', () => {
+  assert.equal(core.planStatus('accepted-by-delivery-service'), 'Request sent; time not yet confirmed');
+  assert.match(core.planStatus('delivery-unconfirmed'), /^Delivery not confirmed/);
+  assert.equal(core.planStatus('prepared'), 'Not sent yet');
+});
+
+test('old Spin Diesel address forwards query and hash to NeuroKare', () => {
+  const html = require('node:fs').readFileSync(require('node:path').join(__dirname, '../../spin-diesel-recovery/index.html'), 'utf8');
+  assert.match(html, /location\.replace\('\.\.\/neuroKare\/' \+ location\.search \+ location\.hash\)/);
+});

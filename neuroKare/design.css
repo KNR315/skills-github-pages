@@ -361,13 +361,15 @@ summary:focus-visible { outline:2px solid #e8c796; outline-offset:-3px; border-r
 }
 @media print { .booking-step > summary::after,.step-actions { display:none; } }
 
-/* Printable session plan: only the plan prints; on screen it stays hidden. */
+/* Printable session plan: hidden on screen. Only while the plan button is
+   printing (html.printing-plan) does the plan replace the page, so the
+   browser's own Print still prints the page itself. */
 .print-plan { display:none; }
 @media print {
+  html.printing-plan body > *:not(.print-plan) { display:none !important; }
+  html.printing-plan body { background:#fff !important; color:#1b1f2a; }
+  html.printing-plan .print-plan { display:block; font-family:Outfit, system-ui, sans-serif; font-size:10.5pt; line-height:1.45; }
   @page { margin:16mm; }
-  body > *:not(.print-plan) { display:none !important; }
-  body { background:#fff !important; color:#1b1f2a; }
-  .print-plan { display:block; font-family:Outfit, system-ui, sans-serif; font-size:10.5pt; line-height:1.45; }
   .print-plan .print-eyebrow { letter-spacing:.18em; text-transform:uppercase; font-size:8pt; color:#8a6a12; margin:0 0 4pt; }
   .print-plan h1 { font-family:'Cormorant Garamond', Georgia, serif; font-weight:500; font-size:24pt; margin:0 0 2pt; color:#0a1128; }
   .print-plan .print-meta { color:#555; font-size:9pt; margin:0 0 12pt; padding-bottom:8pt; border-bottom:1.5pt solid #d4af37; }
