@@ -1,0 +1,13 @@
+{
+  "name": "neurokare-site-tests",
+  "private": true,
+  "description": "Test tooling only; the site itself is static and has no build step.",
+  "scripts": {
+    "test": "node --test neuroKare/tests/*.test.cjs",
+    "test:e2e": "playwright test"
+  },
+  "devDependencies": {
+    "@axe-core/playwright": "4.14.1",
+    "@playwright/test": "1.63.0"
+  }
+}

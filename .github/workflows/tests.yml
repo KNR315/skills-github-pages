@@ -1,0 +1,46 @@
+name: NeuroKare tests
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Intake regression tests
+        run: node --test neuroKare/tests/*.test.cjs
+      - name: JavaScript syntax
+        run: node --check neuroKare/app.js && node --check neuroKare/intake-core.js
+      - name: Compiled Tailwind stylesheet is up to date
+        run: |
+          npx --yes tailwindcss@3.4 -c neuroKare/tailwind/tailwind.config.cjs -i neuroKare/tailwind/input.css -o /tmp/tailwind.css --minify
+          cmp /tmp/tailwind.css neuroKare/tailwind.css || { echo "Run the command in neuroKare/tailwind/tailwind.config.cjs and commit neuroKare/tailwind.css"; exit 1; }
+
+  e2e:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npx playwright install --with-deps chromium
+      - name: Browser checks (FormSubmit mocked; nothing is sent)
+        run: npx playwright test
+      - uses: actions/upload-artifact@v4
+        if: failure()
+        with:
+          name: playwright-traces
+          path: test-results/
+          retention-days: 7

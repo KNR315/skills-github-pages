@@ -1,1 +1,19 @@
 theme: minima
+
+# Keep test tooling and build sources out of the published site. Setting
+# `exclude` replaces Jekyll's defaults, so they are listed again first.
+exclude:
+  - Gemfile
+  - Gemfile.lock
+  - node_modules
+  - vendor/bundle/
+  - vendor/cache/
+  - vendor/gems/
+  - vendor/ruby/
+  - package.json
+  - package-lock.json
+  - playwright.config.mjs
+  - test-results
+  - playwright-report
+  - neuroKare/tests/
+  - neuroKare/tailwind/

@@ -429,6 +429,34 @@ document.getElementById('copyBtn').addEventListener('click', async event => {
     event.target.textContent = 'Select and copy JSON below';
   }
 });
+function printPlan() {
+  if (!lastData) return;
+  const sheet = document.getElementById('printPlan');
+  const el = (tag, text, cls) => { const node = document.createElement(tag); if (text) node.textContent = text; if (cls) node.className = cls; return node; };
+  sheet.replaceChildren(
+    el('p', 'NeuroKare · Your session plan', 'print-eyebrow'),
+    el('h1', `Prepared for ${lastData.contact.name}`),
+    el('p', `Request ${lastData.meta.requestId || '—'} · ${new Date(lastData.meta.submittedAt).toLocaleString('en-US', { timeZone: core.TIME_ZONE, dateStyle: 'long', timeStyle: 'short' })} Central · ${core.planStatus(lastData.meta.status)}`, 'print-meta')
+  );
+  for (const section of core.sessionPlan(lastData, Object.fromEntries(ZONES.map(z => [z.id, z.name])))) {
+    if (!section.rows.length) continue;
+    const block = el('section');
+    const dl = el('dl');
+    for (const [label, value] of section.rows) dl.append(el('dt', label), el('dd', value));
+    block.append(el('h2', section.title), dl);
+    sheet.append(block);
+  }
+  sheet.append(el('p', 'This copy may include private health and contact details. Keep it somewhere safe. We confirm the plan together before starting, and you can change it, pause, or stop at any time.', 'print-foot'));
+  document.documentElement.classList.add('printing-plan');
+  window.print();
+}
+// The plan holds private answers: clear it from the page once printing ends.
+window.addEventListener('afterprint', () => {
+  if (!document.documentElement.classList.contains('printing-plan')) return;
+  document.documentElement.classList.remove('printing-plan');
+  document.getElementById('printPlan').replaceChildren();
+});
+document.getElementById('printBtn').addEventListener('click', printPlan);
 document.getElementById('editBtn').addEventListener('click', () => {
   if (submitting) return;
   done.classList.add('hidden');

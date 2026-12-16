@@ -40,7 +40,7 @@ The earlier public revision was verified for keyboard map selection, focus prefe
 - This is an appointment request, with no live calendar, slot locking, bookings database, payment system, or automatic appointment confirmation.
 - A timeout can occur after the provider accepted a request. The page advises confirming with the practitioner before retrying; there is no server-side idempotency guarantee.
 - Regression tests use mocked delivery responses. An explicitly authorized synthetic request was submitted through the live public page after FormSubmit activation. Its matching email arrived in the configured Gmail inbox at 1:01 PM Central, with the complete record, body map, and agreements intact. No real client health data was sent.
-- Original Tailwind runtime CDN and externally loaded fonts remain dependencies. The next practical code improvement is a compiled stylesheet for more predictable production loading.
+- Original Tailwind runtime CDN and externally loaded fonts remain dependencies. The next practical code improvement is a compiled stylesheet for more predictable production loading. (Resolved December 16, 2026; see below.)
 - The clinical copy was preserved. Public release of a creative prototype does not establish suitability for storing clinical records.
 
 
@@ -62,3 +62,42 @@ The earlier public revision was verified for keyboard map selection, focus prefe
 - No added fragrance remains the default. Selecting that mode clears interests/discussion and keeps exclusions; reset clears all scent choices.
 - Light, Medium, and Strong are requested scent intensity only. No numeric dilution, automatic blending, or permission for skin application is implied. Intensity is disabled in fragrance-free mode.
 - Preferences remain in page memory and the private email request flow. All 18 Node checks passed, including export/delivery of scent selections and intensity, fragrance-free normalization, and exclusion retention.
+
+
+## December 16 2026 upgrade
+
+Branch `neurokare-upgrade` (pull request #3). Artwork, copy, consent defaults and delivery flow were kept.
+
+### Findings
+
+- The page compiled Tailwind in each visitor's browser through the Play CDN, which is not meant for production.
+- The browser's own Print command produced a blank page once print styles for the session plan were added; this was caught in review and fixed before merge.
+- `spin-diesel-recovery/` was a second, drifting copy of the booking code, and the GitHub Skills tutorial workflows, steps and a malformed `_posts` file were still in the repository.
+- Fonts loaded from fonts.googleapis.com and fonts.gstatic.com, so every visit sent the visitor's IP address (and the site's address, as the referrer) to Google.
+- Jekyll published the test tooling (`package.json`, `package-lock.json`, `playwright.config.mjs`, `neuroKare/tests/`, `neuroKare/tailwind/`). Nothing private was in them, but none of it belongs on the site.
+
+### Fixes
+
+- Compiled `tailwind.css` (Tailwind 3.4) replaces the Play CDN; CI fails if it falls out of date.
+- Printable session plan after review, built on the visitor's device and never sent or stored. Print styles apply only when the plan button is used, so normal printing still works; the printed header states delivery honestly ("Delivery not confirmed" after an unconfirmed attempt).
+- `spin-diesel-recovery/` redirects to NeuroKare, keeping the query string and hash. Tutorial scaffolding removed; the 404 page points to NeuroKare.
+- Open Graph and large Twitter card previews.
+- Collapsed "Why recovery work" panel citing four systematic reviews (Davis 2020, Poppendieck 2016, Dupuy 2018, Dakić 2023), checked against PubMed, with hedged wording and a not-medical-advice line.
+- Fonts self-hosted in `fonts/`: Cormorant Garamond 400/500/600 and italic 400/500, Outfit 300–600, Syncopate 400/700, latin subset WOFF2 from `@fontsource` 5.3.1, `font-display: swap`, the two body/heading faces preloaded. Licences sit beside the files: SIL OFL 1.1 for Cormorant Garamond and Outfit; Syncopate is Apache 2.0, not OFL.
+- `_config.yml` excludes the tooling and re-lists Jekyll's defaults. Folder entries end in `/` because Jekyll excludes by path prefix: an unslashed `neuroKare/tailwind` also removed `neuroKare/tailwind.css` from a local Jekyll 3.10 build.
+- Cache strings bumped for every changed stylesheet and script.
+
+### Verification
+
+- Node regression tests (`node --test neuroKare/tests/*.test.cjs`): 28 pass, including new checks that no Google font host is referenced, every `@font-face` has a committed file and `swap`, the exclude list keeps Jekyll's defaults, and no exclude entry hides a file the page loads.
+- Playwright (`npx playwright test`): 5 pass. All non-local requests are intercepted (FormSubmit mocked; nothing sent). A test fails on any font request that leaves the local server; temporarily re-adding a Google Fonts link made it fail as intended. Another confirms the faces load from `./fonts/`.
+- Local `jekyll build` (3.10.0, the GitHub Pages major version) publishes `neuroKare/` with `tailwind.css` and `fonts/`, and without `package*.json`, `playwright.config.mjs`, `node_modules`, `neuroKare/tests/` or `neuroKare/tailwind/`.
+- Headless Chrome screenshots at 1440 px and 390 px show the real faces (Cormorant Garamond headings and italic, Syncopate wordmark, Outfit body) with no requests leaving the local server. Earlier screenshots could only use fallback fonts because Google was blocked in this environment, so no pixel comparison with the Google-served fonts was possible.
+
+### Remaining limits
+
+- Only the latin subset is hosted. Characters outside it (for example Cyrillic or Vietnamese names) fall back to system fonts, as they would have without matching Google subsets.
+- Bold text uses the heaviest hosted weight (Outfit 600, Cormorant 600) with browser synthesis, as before.
+- The local Jekyll build used plain Jekyll 3.10 with minima, not the full `github-pages` gem; the live Pages build is confirmed only after merge.
+- FormSubmit remains a third-party processor and the practitioner address is still in public source. Appointments are requests, not confirmed bookings.
+- The science panel summarizes reviews of general athletic populations; none focused on pole or aerial athletes.

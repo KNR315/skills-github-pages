@@ -9,22 +9,20 @@
 <meta property="og:description" content="Shape your recovery session. Choose your focus, pressure, and atmosphere, then request an appointment.">
 <meta property="og:url" content="https://knr315.github.io/skills-github-pages/neuroKare/">
 <meta property="og:image" content="https://knr315.github.io/skills-github-pages/neuroKare/assets/lotus-fire-water.webp">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="NeuroKare">
+<meta property="og:image:alt" content="A lotus rising between fire and water, NeuroKare's artwork">
+<meta name="twitter:card" content="summary_large_image">
 <meta name="theme-color" content="#080d1b">
 <link rel="icon" href="./assets/lotus-fire-water.webp" type="image/webp">
 <link rel="apple-touch-icon" href="./assets/lotus-fire-water.webp">
 <meta name="description" content="Conscious recovery tailored to your body, training rhythm, and goals. Personalized sessions with flexible availability.">
-<script src="https://cdn.tailwindcss.com"></script>
-<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,500;0,600;1,400;1,500&family=Syncopate:wght@400;700&family=Outfit:wght@300;400;500;600&display=swap" rel="stylesheet">
-<script>
-tailwind.config = {
-  theme: { extend: {
-    colors: { mystic: { blue:'#0a1128', darkBlue:'#050814', red:'#6b0f1a', gold:'#d4af37', glow:'#ffaa00', water:'#1e3c78' } },
-    fontFamily: { serif:['Outfit','sans-serif'], display:['Syncopate','sans-serif'], sans:['Outfit','sans-serif'] }
-  } }
-}
-</script>
+<link rel="preload" href="./fonts/outfit-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="./fonts/cormorant-garamond-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="./fonts/fonts.css?v=20261216-selfhosted">
+<link rel="stylesheet" href="./tailwind.css?v=20261216">
 <link rel="stylesheet" href="./base.css?v=20261008-sanctuary-restored">
-<link rel="stylesheet" href="./design.css?v=20261010-guided-flow">
+<link rel="stylesheet" href="./design.css?v=20261216-contrast">
 </head>
 <body class="bg-ethereal font-sans min-h-screen">
 <svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false"><defs>
@@ -148,6 +146,46 @@ tailwind.config = {
     </div>
   </section>
 
+  <!-- SCIENCE: every claim below is hedged and tied to a cited review. Re-check the reviews before changing the wording. -->
+  <section class="mb-20 max-w-4xl mx-auto" id="science" aria-labelledby="science-h">
+    <details class="science-panel">
+      <summary>
+        <span class="science-kicker">The science, honestly</span>
+        <h2 id="science-h">Why recovery work</h2>
+        <span class="science-lede">What research reviews on massage for athletes and active people suggest, and what they don’t.</span>
+        <span class="science-toggle" aria-hidden="true"></span>
+      </summary>
+      <div class="science-body">
+        <div class="science-grid">
+          <div class="science-col science-yes">
+            <h3>What the evidence suggests</h3>
+            <ul>
+              <li><strong>A little less soreness.</strong> Pooled trials link massage with less delayed-onset muscle soreness;<sup><a href="#sci-ref-3">3</a></sup> a 29-trial meta-analysis put the effect as small.<sup><a href="#sci-ref-1">1</a></sup></li>
+              <li><strong>Feeling less fatigued and more at ease.</strong> Reviews report lower perceived fatigue and better mood and relaxation,<sup><a href="#sci-ref-3">3</a>,<a href="#sci-ref-4">4</a></sup> though that 29-trial meta-analysis found no clear effect on fatigue.<sup><a href="#sci-ref-1">1</a></sup></li>
+              <li><strong>Slightly more flexibility,</strong> a small change.<sup><a href="#sci-ref-1">1</a>,<a href="#sci-ref-4">4</a></sup></li>
+            </ul>
+          </div>
+          <div class="science-col science-no">
+            <h3>What it doesn’t show</h3>
+            <ul>
+              <li><strong>Stronger, faster, higher.</strong> No clear gains in strength, jump, sprint or endurance.<sup><a href="#sci-ref-1">1</a></sup> Effects on performance recovery are small and partly unclear.<sup><a href="#sci-ref-2">2</a></sup></li>
+              <li><strong>“Flushing out” the body.</strong> One broad review concluded that massage did not change blood lactate clearance or muscle blood flow.<sup><a href="#sci-ref-4">4</a></sup> One analysis saw drops in some muscle-damage and inflammation markers;<sup><a href="#sci-ref-3">3</a></sup> those are lab values, not proof of healing.</li>
+              <li><strong>Pole and aerial athletes specifically.</strong> Most trials are small and short, and none of these reviews focused on pole or aerial training.</li>
+            </ul>
+          </div>
+        </div>
+        <p class="science-why">So these sessions are built around how you feel: comfort, consent and rest, alongside sleep, fuel, sensible training load and the guidance of your coach or clinician, never in place of them.</p>
+        <ol class="science-refs" aria-label="Sources">
+          <li id="sci-ref-1">Davis HL, Alabed S, Chico TJA. Effect of sports massage on performance and recovery: a systematic review and meta-analysis. <em>BMJ Open Sport Exerc Med</em>. 2020;6(1):e000614. <a href="https://doi.org/10.1136/bmjsem-2019-000614" target="_blank" rel="noopener">DOI</a> · <a href="https://pubmed.ncbi.nlm.nih.gov/32426160/" target="_blank" rel="noopener">PubMed</a></li>
+          <li id="sci-ref-2">Poppendieck W, Wegmann M, Ferrauti A, et al. Massage and performance recovery: a meta-analytical review. <em>Sports Med</em>. 2016;46(2):183–204. <a href="https://doi.org/10.1007/s40279-015-0420-x" target="_blank" rel="noopener">DOI</a> · <a href="https://pubmed.ncbi.nlm.nih.gov/26744335/" target="_blank" rel="noopener">PubMed</a></li>
+          <li id="sci-ref-3">Dupuy O, Douzi W, Theurot D, et al. An evidence-based approach for choosing post-exercise recovery techniques to reduce markers of muscle damage, soreness, fatigue, and inflammation: a systematic review with meta-analysis. <em>Front Physiol</em>. 2018;9:403. <a href="https://doi.org/10.3389/fphys.2018.00403" target="_blank" rel="noopener">DOI</a> · <a href="https://pubmed.ncbi.nlm.nih.gov/29755363/" target="_blank" rel="noopener">PubMed</a></li>
+          <li id="sci-ref-4">Dakić M, Toskić L, Ilić V, et al. The effects of massage therapy on sport and exercise performance: a systematic review. <em>Sports (Basel)</em>. 2023;11(6):110. <a href="https://doi.org/10.3390/sports11060110" target="_blank" rel="noopener">DOI</a> · <a href="https://pubmed.ncbi.nlm.nih.gov/37368560/" target="_blank" rel="noopener">PubMed</a></li>
+        </ol>
+        <p class="science-note">General information, not medical advice. Bodywork here does not diagnose, treat or prevent any condition. For pain, injury or a health concern, please see a qualified clinician.</p>
+      </div>
+    </details>
+  </section>
+
   <!-- FORM -->
   <section class="mb-20 max-w-4xl mx-auto" id="booking-survey" aria-labelledby="form-h">
     <div class="glass-card rounded-2xl p-6 md:p-12">
@@ -160,7 +198,7 @@ tailwind.config = {
 
       <div id="intakeProgress" class="progress" role="status" aria-live="polite"><div class="flex justify-between text-xs mb-2"><span id="ptxt">0 of 11 required fields</span><span class="text-mystic-gold">Required fields only</span></div><div class="pbar"><i id="pbar"></i></div></div>
 
-      <div class="session-snapshot" aria-label="Your session at a glance">
+      <div class="session-snapshot" role="group" aria-label="Your session at a glance">
   <div><span>Session</span><strong id="snapLength">60 min</strong></div><div><span>Pressure</span><strong id="snapPressure">Firm</strong></div><div><span>Focus areas</span><strong id="snapFocus">0</strong></div><div><span>Areas to skip</span><strong id="snapSkip">5 skipped</strong></div>
 </div>
 <noscript><p class="hint">Please enable JavaScript for the interactive map, or email khylannr15@gmail.com to request a session.</p></noscript>
@@ -453,6 +491,7 @@ tailwind.config = {
           <button id="retryBtn" type="button" class="hidden px-5 py-3 rounded-full border border-mystic-glow text-mystic-glow hover:bg-white/10">Try sending again</button>
           <button id="mailBtn" type="button" class="px-5 py-3 rounded-full border border-mystic-gold/60 hover:bg-white/10">Email it myself</button>
           <button id="copyBtn" type="button" class="px-5 py-3 rounded-full border border-mystic-gold/60 hover:bg-white/10">Copy JSON</button>
+          <button id="printBtn" type="button" class="px-5 py-3 rounded-full border border-mystic-gold/60 hover:bg-white/10">Print or save as PDF</button>
           <button id="editBtn" type="button" class="px-5 py-3 rounded-full border border-mystic-gold/60 hover:bg-white/10">Edit my answers</button>
         </div>
         <details class="mt-6 text-left">
@@ -461,7 +500,7 @@ tailwind.config = {
         </details>
         <details class="mt-4 text-left" open>
           <summary class="cursor-pointer text-mystic-gold text-sm">Readable summary</summary>
-          <pre id="summary" class="mt-3 text-xs whitespace-pre-wrap bg-black/40 rounded-lg p-4 max-h-80 overflow-auto"></pre>
+          <pre id="summary" tabindex="0" role="region" aria-label="Readable summary of your answers" class="mt-3 text-xs whitespace-pre-wrap bg-black/40 rounded-lg p-4 max-h-80 overflow-auto"></pre>
         </details>
       </div>
     </div>
@@ -473,8 +512,9 @@ tailwind.config = {
 </footer>
 
 
-<script src="./intake-core.js?v=20261010-neurokare-warm"></script>
-<script src="./app.js?v=20261010-guided-flow"></script>
+<script src="./intake-core.js?v=20261216-session-plan"></script>
+<script src="./app.js?v=20261216-session-plan"></script>
+<article id="printPlan" class="print-plan" aria-hidden="true"></article>
 </body>
 </html>
 
