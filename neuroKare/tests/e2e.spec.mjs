@@ -241,3 +241,143 @@ test('axe finds no WCAG 2.1 AA violations at load, in the science panel, on ever
   await expect(page.locator('#done')).toBeVisible();
   await expectNoAxeViolations(page, 'review panel');
 });
+
+// Measured text contrast. axe leaves text on gradients and images as "needs
+// review", so this measures it: every visible text run (text nodes, form
+// control values and placeholders) gets its computed colour, alpha-composited
+// with the opacity of every ancestor, and the rendered background behind it is
+// sampled from a screenshot taken with all text made transparent. The darkest
+// and the lightest background pixel inside the text's box are both tried and
+// the worse ratio counts. Text drawn with a gradient fill is checked against
+// each gradient stop. WCAG 1.4.3 thresholds: 4.5:1, or 3:1 for large text
+// (>= 24px, or >= 18.66px and bold). Text covered by another element (the
+// sticky progress bar) is measured in another scroll position or skipped.
+// CONTRAST_ALLOWLIST holds decorative text only, each with its reason.
+const CONTRAST_ALLOWLIST = [];
+
+async function measureContrast(page) {
+  const vp = page.viewportSize();
+  const total = await page.evaluate(() => document.documentElement.scrollHeight);
+  const results = new Map();
+  for (let y = 0; y < total; y += Math.floor(vp.height * 0.8)) {
+    await page.evaluate(top => window.scrollTo(0, top), y);
+    await page.waitForTimeout(60);
+    // 1. Collect the text runs inside this viewport, with their foreground colours.
+    const runs = await page.evaluate(() => {
+      const parse = c => { const m = c.match(/rgba?\(([^)]+)\)/); if (!m) return null; const p = m[1].split(/[ ,/]+/).filter(Boolean).map(Number); return [p[0], p[1], p[2], p.length > 3 ? p[3] : 1]; };
+      const opacityOf = el => { let o = 1; for (let e = el; e && e.nodeType === 1; e = e.parentElement) o *= Number(getComputedStyle(e).opacity); return o; };
+      const describe = el => { let s = el.tagName.toLowerCase(); if (el.id) return s + '#' + el.id; if (el.classList.length) s += '.' + [...el.classList].slice(0, 3).join('.'); const p = el.parentElement; return (p && p.id ? '#' + p.id + ' ' : '') + s; };
+      const out = [];
+      const add = (el, rect, text, kind) => {
+        const cs = getComputedStyle(el, kind === 'placeholder' ? '::placeholder' : null);
+        if (rect.width < 1 || rect.height < 1 || rect.bottom <= 0 || rect.top >= innerHeight || rect.right <= 0 || rect.left >= innerWidth) return;
+        if (rect.top < 0 || rect.bottom > innerHeight) return; // only fully visible runs
+        const hit = document.elementFromPoint(Math.min(innerWidth - 1, rect.left + rect.width / 2), rect.top + rect.height / 2);
+        if (!hit || !(el === hit || el.contains(hit) || hit.contains(el))) return; // covered
+        const op = opacityOf(el);
+        let fgs;
+        const fill = parse(getComputedStyle(el).webkitTextFillColor || '');
+        if (kind === 'text' && fill && fill[3] === 0) {
+          const stops = (getComputedStyle(el).backgroundImage.match(/rgba?\([^)]+\)/g) || []).map(parse);
+          for (let a = el.parentElement; !stops.length && a; a = a.parentElement) (getComputedStyle(a).backgroundImage.match(/rgba?\([^)]+\)/g) || []).forEach(c => stops.push(parse(c)));
+          fgs = stops;
+        } else fgs = [parse(cs.color)];
+        fgs = fgs.filter(Boolean).map(c => [c[0], c[1], c[2], c[3] * op]);
+        const size = parseFloat(cs.fontSize), weight = Number(cs.fontWeight) || 400;
+        const large = size >= 24 || (size >= 18.66 && weight >= 700);
+        out.push({ key: describe(el) + ' "' + text.slice(0, 40) + '"', x: rect.left, y: rect.top, w: rect.width, h: rect.height, fgs, large, size, weight });
+      };
+      const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
+      for (let n = walker.nextNode(); n; n = walker.nextNode()) {
+        const text = n.nodeValue.replace(/\s+/g, ' ').trim();
+        const el = n.parentElement;
+        if (!text || !el || el.closest('script,style,noscript,[aria-hidden="true"]')) continue;
+        const cs = getComputedStyle(el);
+        if (cs.visibility !== 'visible' || el.closest('[hidden]') || !el.checkVisibility({ opacityProperty: true, visibilityProperty: true })) continue;
+        const range = document.createRange(); range.selectNodeContents(n);
+        for (const r of range.getClientRects()) add(el, r, text, 'text');
+      }
+      for (const el of document.querySelectorAll('input:not([type=hidden]):not([type=checkbox]):not([type=radio]):not([type=range]):not([type=color]), textarea, select')) {
+        if (!el.checkVisibility({ opacityProperty: true, visibilityProperty: true })) continue;
+        const cs = getComputedStyle(el), r = el.getBoundingClientRect();
+        const pad = { l: parseFloat(cs.paddingLeft) + parseFloat(cs.borderLeftWidth), t: parseFloat(cs.paddingTop) + parseFloat(cs.borderTopWidth), r: parseFloat(cs.paddingRight) + parseFloat(cs.borderRightWidth), b: parseFloat(cs.paddingBottom) + parseFloat(cs.borderBottomWidth) };
+        const box = { left: r.left + pad.l, top: r.top + pad.t, width: r.width - pad.l - pad.r, height: r.height - pad.t - pad.b }; box.right = box.left + box.width; box.bottom = box.top + box.height;
+        const value = el.tagName === 'SELECT' ? (el.selectedOptions[0]?.textContent || '') : el.value;
+        if (value) add(el, box, value, 'value');
+        else if (el.placeholder) add(el, box, el.placeholder, 'placeholder');
+      }
+      return out;
+    });
+    // 2. Screenshot the same viewport with every glyph transparent.
+    const hide = await page.addStyleTag({ content: '*,*::before,*::after{color:transparent!important;-webkit-text-fill-color:transparent!important;caret-color:transparent!important;text-decoration-color:transparent!important}::placeholder{color:transparent!important}' });
+    const png = await page.screenshot({ animations: 'disabled', caret: 'hide' });
+    await hide.evaluate(node => node.remove());
+    // 3. Darkest and lightest pixel behind each run, in a scratch canvas.
+    const measured = await page.evaluate(async ({ b64, runs }) => {
+      const bmp = await createImageBitmap(await (await fetch('data:image/png;base64,' + b64)).blob());
+      const cv = new OffscreenCanvas(bmp.width, bmp.height); const ctx = cv.getContext('2d'); ctx.drawImage(bmp, 0, 0);
+      const sx = bmp.width / innerWidth;
+      const lum = ([r, g, b]) => { const f = v => { v /= 255; return v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4; }; return 0.2126 * f(r) + 0.7152 * f(g) + 0.0722 * f(b); };
+      const ratio = (a, b) => { const [l1, l2] = [lum(a), lum(b)].sort((p, q) => q - p); return (l1 + 0.05) / (l2 + 0.05); };
+      return runs.map(run => {
+        const x0 = Math.max(0, Math.floor(run.x * sx)), y0 = Math.max(0, Math.floor(run.y * sx));
+        const w = Math.max(1, Math.min(bmp.width - x0, Math.ceil(run.w * sx))), h = Math.max(1, Math.min(bmp.height - y0, Math.ceil(run.h * sx)));
+        const d = ctx.getImageData(x0, y0, w, h).data;
+        let dark = null, light = null, dl = 2, ll = -1;
+        for (let i = 0; i < d.length; i += 4) { const p = [d[i], d[i + 1], d[i + 2]]; const l = lum(p); if (l < dl) { dl = l; dark = p; } if (l > ll) { ll = l; light = p; } }
+        let worst = Infinity, detail = '';
+        for (const fg of run.fgs) for (const bg of [dark, light]) {
+          const c = fg.slice(0, 3).map((v, i) => v * fg[3] + bg[i] * (1 - fg[3]));
+          const r = ratio(c, bg);
+          if (r < worst) { worst = r; detail = `fg rgba(${fg.slice(0, 3).join(',')},${+fg[3].toFixed(3)}) on rgb(${bg.join(',')})`; }
+        }
+        return { key: run.key, large: run.large, size: run.size, weight: run.weight, ratio: worst, detail };
+      });
+    }, { b64: png.toString('base64'), runs });
+    for (const m of measured) { const prev = results.get(m.key); if (!prev || m.ratio < prev.ratio) results.set(m.key, m); }
+  }
+  await page.evaluate(() => window.scrollTo(0, 0));
+  return [...results.values()];
+}
+
+async function expectContrast(page, state) {
+  const all = await measureContrast(page);
+  expect(all.length, `text runs measured: ${state}`).toBeGreaterThan(10);
+  const failures = all
+    .filter(m => m.ratio < (m.large ? 3 : 4.5) && !CONTRAST_ALLOWLIST.some(a => m.key.includes(a.match)))
+    .map(m => `${m.ratio.toFixed(2)}:1 (needs ${m.large ? 3 : 4.5}) ${m.key} ${m.size}px/${m.weight} ${m.detail}`);
+  if (process.env.CONTRAST_REPORT) console.log(`\n[contrast ${state}] measured ${all.length}, failing ${failures.length}\n` + failures.join('\n') + '\nlowest:\n' + [...all].sort((a, b) => a.ratio / (a.large ? 3 : 4.5) - b.ratio / (b.large ? 3 : 4.5)).slice(0, 6).map(m => `${m.ratio.toFixed(2)}:1 ${m.large ? 'large' : 'normal'} ${m.key} ${m.detail}`).join('\n'));
+  expect.soft(failures, `measured contrast below WCAG AA: ${state}`).toEqual([]);
+}
+
+for (const width of [1280, 390]) {
+  test(`measured text contrast passes WCAG AA at ${width}px: load, science panel, review`, async ({ page }) => {
+    test.setTimeout(120_000);
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    await page.setViewportSize({ width, height: 900 });
+    await page.goto('/neuroKare/');
+    await page.evaluate(() => document.fonts.ready);
+    await expectContrast(page, `${width}px at load`);
+    await page.locator('#science details.science-panel summary').click();
+    await expect(page.locator('#science details.science-panel')).toHaveAttribute('open', '');
+    await expectContrast(page, `${width}px science panel open`);
+    await page.fill('#name', 'Example Athlete');
+    await page.fill('#email', 'athlete@example.com');
+    for (const name of ['Continue to your visit & timing', 'Continue to focus & pressure', 'Continue to atmosphere', 'Continue to comfort & setup', 'Continue to health check', 'Continue to review & prepare']) {
+      if (name === 'Continue to focus & pressure') {
+        await page.getByRole('button', { name: 'Weekdays' }).click();
+        await page.getByRole('button', { name: 'Evenings' }).click();
+        await page.fill('#date1', isoDaysAhead(14));
+      }
+      if (name === 'Continue to health check') await page.locator('#booking-step-5').getByText('Stay clothed').click();
+      await page.getByRole('button', { name }).click();
+    }
+    await expect(page.locator('#booking-step-7')).toHaveAttribute('open', '');
+    await expectContrast(page, `${width}px review step`);
+    const step7 = page.locator('#booking-step-7');
+    for (const name of ['ack1', 'ack2', 'ack3', 'ackDelivery']) await step7.locator(`input[name="${name}"]`).check();
+    await page.locator('#submitBtn').click();
+    await expect(page.locator('#done')).toBeVisible();
+    await expectContrast(page, `${width}px review panel`);
+  });
+}
