@@ -1,6 +1,7 @@
 // Browser checks for the NeuroKare booking page. Everything outside the local
 // server is intercepted: FormSubmit is answered by a mock (nothing is ever
-// sent), Google Fonts gets an empty stylesheet, and any other host is aborted.
+// sent) and any other host is aborted. Fonts are self-hosted, so any font or
+// font-stylesheet request that leaves the local server fails the test.
 // The answers used here are synthetic.
 import { test, expect } from '@playwright/test';
 
@@ -15,6 +16,12 @@ test.beforeEach(async ({ context, page }, testInfo) => {
   testInfo.posts = [];
   testInfo.pageErrors = [];
   testInfo.consoleErrors = [];
+  testInfo.remoteFontRequests = [];
+  page.on('request', request => {
+    const url = new URL(request.url());
+    const fontLike = request.resourceType() === 'font' || /\.(woff2?|ttf|otf|eot)(\?|$)/i.test(url.pathname) || /fonts\.(googleapis|gstatic)\.com$/.test(url.hostname);
+    if (fontLike && url.hostname !== '127.0.0.1') testInfo.remoteFontRequests.push(url.href);
+  });
   await context.route('**/*', async route => {
     const url = new URL(route.request().url());
     if (url.hostname === '127.0.0.1') return route.continue();
@@ -22,7 +29,6 @@ test.beforeEach(async ({ context, page }, testInfo) => {
       testInfo.posts.push({ method: route.request().method(), url: url.href, headers: route.request().headers(), body: route.request().postData() });
       return route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ success: 'true', message: 'mocked' }) });
     }
-    if (url.hostname === 'fonts.googleapis.com') return route.fulfill({ status: 200, contentType: 'text/css', body: '' });
     return route.abort('blockedbyclient');
   });
   // window.print() would open a dialog; record calls instead.
@@ -37,6 +43,7 @@ test.beforeEach(async ({ context, page }, testInfo) => {
 test.afterEach(async ({}, testInfo) => {
   expect(testInfo.pageErrors, 'uncaught page errors').toEqual([]);
   expect(testInfo.consoleErrors, 'console errors').toEqual([]);
+  expect(testInfo.remoteFontRequests, 'font requests that left the local server').toEqual([]);
 });
 
 test('page renders with artwork, guided steps and no external sends', async ({ page }, testInfo) => {
@@ -49,6 +56,23 @@ test('page renders with artwork, guided steps and no external sends', async ({ p
   await expect(page.locator('#booking-step-1')).toHaveAttribute('open', '');
   await expect(page.locator('#printPlan')).toBeHidden();
   expect(testInfo.posts).toEqual([]);
+});
+
+test('self-hosted fonts load from ./fonts/ and nothing else', async ({ page }) => {
+  const fontResponses = [];
+  page.on('response', response => { if (response.request().resourceType() === 'font') fontResponses.push({ url: response.url(), status: response.status() }); });
+  await page.goto('/neuroKare/');
+  await page.evaluate(() => document.fonts.ready);
+  const loaded = await page.evaluate(() => [...document.fonts].filter(f => f.status === 'loaded').map(f => `${f.family.replace(/["']/g, '')} ${f.weight} ${f.style}`));
+  for (const face of ['Cormorant Garamond 400 normal', 'Cormorant Garamond 400 italic', 'Syncopate 400 normal', 'Outfit 400 normal']) {
+    expect(loaded, `${face} should load`).toContain(face);
+  }
+  expect(fontResponses.length).toBeGreaterThan(0);
+  for (const r of fontResponses) {
+    expect(r.url).toMatch(/^http:\/\/127\.0\.0\.1:\d+\/neuroKare\/fonts\/[a-z-]+-latin-\d{3}-(normal|italic)\.woff2$/);
+    expect(r.status).toBe(200);
+  }
+  expect(await page.locator('link[href*="fonts.googleapis"], link[href*="fonts.gstatic"]').count()).toBe(0);
 });
 
 test('fill, review, print plan, then send exactly one mocked request', async ({ page }, testInfo) => {

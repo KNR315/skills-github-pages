@@ -36,7 +36,7 @@ Answers remain only in the current page until explicitly sent or exported. A ref
 
 Live inbox delivery was verified on October 5, 2026, using an explicitly authorized synthetic test. FormSubmit's one-time activation was completed, the public page reported provider acceptance, and the matching request arrived in the configured Gmail inbox at 1:01 PM Central. The received email retained the request ID, body map, agreements, and complete record. No real client health data was used. Automated regression tests still mock the provider.
 
-Tailwind is compiled into `tailwind.css`; fonts still load from Google Fonts. Self-hosting the fonts is the remaining optional improvement.
+Tailwind is compiled into `tailwind.css`. Fonts are self-hosted in `fonts/` (latin WOFF2 files from the npm `@fontsource` packages, with their licences), so the page makes no requests to Google.
 
 
 ## October 8 visual refinement
@@ -50,6 +50,8 @@ Restored the original booking-and-consent version after reverting the educationa
 - After review, **Print or save as PDF** produces a clean, branded session plan (contact, timing, body map, atmosphere, boundaries, health flags, agreements). It is built on the visitor's device, is never sent or stored, and notes that it may contain private details.
 - `spin-diesel-recovery/` now redirects here, so earlier shared links keep working without a second copy of the code.
 - GitHub Actions runs the regression tests, syntax checks, and the compiled-CSS check on every push and pull request.
+- Cormorant Garamond, Outfit and Syncopate are served from `fonts/` instead of Google Fonts, so visitors' IP addresses no longer go to Google. Same families, weights and styles; `font-display: swap`.
+- `_config.yml` excludes test tooling (`package*.json`, `playwright.config.mjs`, `node_modules`, `neuroKare/tests/`, `neuroKare/tailwind/`) from the published site, alongside Jekyll's default excludes. Keep the trailing slash on folder entries: Jekyll excludes by path prefix, so `neuroKare/tailwind` would also hide `tailwind.css`.
 
 ## The science, honestly
 
