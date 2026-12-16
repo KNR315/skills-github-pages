@@ -2,9 +2,8 @@
 /* ============ CONFIG ============ */
 // Set this to a real form endpoint (Formspree, Basin, your own server, etc.) so requests reach you.
 // Leave blank and the page will show the guest a summary to copy/download/email instead.
-const FORM_ENDPOINT = "https://formsubmit.co/ajax/73e2b821abe155a15160adf17bc2ccba"; // FormSubmit alias, keeps the inbox address out of the page
-// Assembled at runtime so address-harvesting bots do not find it in the source. Used by the "Email it" button.
-const PRACTITIONER_EMAIL = ["khylannr15", "gmail.com"].join("@");
+const FORM_ENDPOINT = "https://formsubmit.co/ajax/khylannr15@gmail.com";
+const PRACTITIONER_EMAIL = "khylannr15@gmail.com";   // used by the "Email it" button
 
 /* ============ BODY MAP ============ */
 const ZONES = [
