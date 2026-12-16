@@ -4,6 +4,7 @@
 // font-stylesheet request that leaves the local server fails the test.
 // The answers used here are synthetic.
 import { test, expect } from '@playwright/test';
+import AxeBuilder from '@axe-core/playwright';
 
 const FORM_HOST = 'formsubmit.co';
 
@@ -188,4 +189,55 @@ test('science panel is collapsed, cites real reviews and says it is not medical 
   expect(targets.length).toBeGreaterThan(0);
   for (const target of new Set(targets)) await expect(page.locator(target)).toHaveCount(1);
   await expect(panel.locator('.science-note')).toContainText('not medical advice');
+});
+
+// Accessibility: axe-core with the WCAG 2.0/2.1 A and AA rules, run on each
+// state a visitor can reach. Exclusions, if any, are listed in AXE_EXCLUDES
+// with the reason.
+const AXE_TAGS = ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa'];
+const AXE_EXCLUDES = [];
+
+async function expectNoAxeViolations(page, state) {
+  let builder = new AxeBuilder({ page }).withTags(AXE_TAGS);
+  for (const selector of AXE_EXCLUDES) builder = builder.exclude(selector);
+  const { violations } = await builder.analyze();
+  const report = violations.map(v => `${v.id} (${v.impact}): ${v.help}\n` + v.nodes.map(n => `    ${n.target.join(' ')} ${n.failureSummary.replace(/\s+/g, ' ')}`).join('\n'));
+  expect(report, `axe WCAG 2.1 AA violations: ${state}`).toEqual([]);
+}
+
+test('axe finds no WCAG 2.1 AA violations at load, in the science panel, on every step and on review', async ({ page }) => {
+  await page.goto('/neuroKare/');
+  await page.evaluate(() => document.fonts.ready);
+  await expectNoAxeViolations(page, 'page at load');
+
+  await page.locator('#science details.science-panel summary').click();
+  await expect(page.locator('#science details.science-panel')).toHaveAttribute('open', '');
+  await expectNoAxeViolations(page, 'science panel open');
+
+  await page.fill('#name', 'Example Athlete');
+  await page.fill('#email', 'athlete@example.com');
+  const continues = [
+    'Continue to your visit & timing',
+    'Continue to focus & pressure',
+    'Continue to atmosphere',
+    'Continue to comfort & setup',
+    'Continue to health check',
+    'Continue to review & prepare'
+  ];
+  for (let step = 1; step <= 7; step += 1) {
+    await expect(page.locator(`#booking-step-${step}`)).toHaveAttribute('open', '');
+    await expectNoAxeViolations(page, `booking step ${step}`);
+    if (step === 2) {
+      await page.getByRole('button', { name: 'Weekdays' }).click();
+      await page.getByRole('button', { name: 'Evenings' }).click();
+      await page.fill('#date1', isoDaysAhead(14));
+    }
+    if (step === 5) await page.locator('#booking-step-5').getByText('Stay clothed').click();
+    if (step < 7) await page.getByRole('button', { name: continues[step - 1] }).click();
+  }
+  const step7 = page.locator('#booking-step-7');
+  for (const name of ['ack1', 'ack2', 'ack3', 'ackDelivery']) await step7.locator(`input[name="${name}"]`).check();
+  await page.locator('#submitBtn').click();
+  await expect(page.locator('#done')).toBeVisible();
+  await expectNoAxeViolations(page, 'review panel');
 });
